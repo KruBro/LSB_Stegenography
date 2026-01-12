@@ -131,12 +131,45 @@ Status encode_data_to_image(char *data, int size, FILE *fptr_src_image, FILE *fp
 
 Status encode_byte_to_lsb(char data, char *image_buffer)
 {
-    
+    for(int i = 0; i < 8; i++)
+    {
+        image_buffer[i] = (image_buffer[i] & 0xFE) | ((data >> i) & 1);
+    }   
+}
+
+Status encode_size_to_lsb(int size, EncodeInfo *encInfo)
+{
+    char buffer[32];
+    fread(buffer, 32, 1, encInfo->fptr_src_image);
+    for(int i = 0; i < 32; i++)
+    {
+        buffer[i] = (buffer[i] & 0xFE) | ((size >> i) & 1);
+    }
+    fwrite(buffer, 32, 1, encInfo->fptr_stego_image);   
+}
+
+Status encode_secret_file_extn_size(long file_size, EncodeInfo *encInfo)
+{
+    encode_size_to_lsb(file_size, encInfo);
+    return e_success;
 }
 
 Status encode_magic_string(const char *magic_string, EncodeInfo *encInfo)
 {
-    return encode_data_to_image((char*)magic_string, strlen(magic_string), encInfo->fptr_src_image, encInfo->fptr_stego_image);
+    encode_data_to_image((char*)magic_string, strlen(magic_string), encInfo->fptr_src_image, encInfo->fptr_stego_image);
+    return e_success;
+}
+
+Status encode_secret_file_extn(const char *file_extn, EncodeInfo *encInfo)
+{
+    encode_data_to_image((char*)file_extn, sizeof(file_extn), encInfo->fptr_src_image, encInfo->fptr_stego_image);
+    return e_success;
+}
+
+Status encode_secret_file_size(long file_size, EncodeInfo *encInfo)
+{
+    encode_size_to_lsb(file_size, encInfo);
+    return e_success;
 }
 
 Status do_encoding(EncodeInfo *encInfo)
@@ -162,5 +195,34 @@ Status do_encoding(EncodeInfo *encInfo)
         return e_failure;
     }
     printf("Header File Copied Successfully\n");
-    return e_success; // [FIX] Added return
+
+    if(encode_magic_string(MAGIC_STRING, encInfo) == e_failure)
+    {
+        printf("Magic String Encoding Failed\n");
+        return e_failure;
+    }
+    printf("Encoding Magic String Completed\n");
+    strcpy(encInfo->extn_secret_file, strchr(encInfo->secret_fname, '.'));
+    if(encode_secret_file_extn_size(sizeof(encInfo->extn_secret_file), encInfo) == e_failure)
+    {
+        printf("Encoding Secret File Extension Size is Failed\n");
+        return e_failure;
+    }
+    printf("Encoding Secret File Extension Size is completed\n");
+
+    if(encode_secret_file_extn(encInfo->extn_secret_file, encInfo) == e_failure)
+    {
+        printf("Encoding Secret File Extension is failed\n");
+        return e_failure;
+    }
+    printf("Encoding Secret File Extension is completed\n");
+
+    if(encode_secret_file_size(encInfo->size_secret_file, encInfo) == e_failure)
+    {
+        printf("Encoding Secret File size is failied\n");
+        return e_failure;
+    }
+    printf("Encoding Secret File size is Completed\n");
+
+    return e_success;
 }
