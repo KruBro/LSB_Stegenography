@@ -1,9 +1,24 @@
+/*
+Name: Shahad K
+Date: 14-02-2026
+Project: LSB STEGENOGRAPHY
+*/ 
+/*
+ * File: main.c
+ * Description: Entry point of the application. 
+ * Handles command line argument parsing and switching between Encode/Decode modes.
+ */
+
 #include <stdio.h>
 #include <string.h>
 #include "encode.h"
+#include "decode.h"
 #include "types.h"
 
-//Checking Operation Type through Command Lines
+/* * Function: check_operation_type
+ * Description: Checks the first argument to decide operation mode.
+ * Returns: e_encode (-e), e_decode (-d), or e_unsupported
+ */
 OperationType check_operation_type(char *argv[])
 {
     if(strcmp(argv[1], "-e") == 0)
@@ -16,14 +31,12 @@ OperationType check_operation_type(char *argv[])
 
 int main(int argc, char *argv[])
 {
-    // [FIX] Check if we have enough arguments FIRST to prevent Segfault
-    // We need at least "./a.out -e" (2 arguments) to check operation type
-    // But for encoding we usually need 4: ./a.out -e <bmp> <txt>
-    if (argc < 3)
+    // Basic Argument Check: We need at least the program name + flag
+    if (argc < 2)
     {
         printf("Error: Missing arguments\n");
-        printf("Usage for encoding: ./a.out -e <.bmp file> <.txt file> [output file]\n");
-        printf("Usage for decoding: ./a.out -d <.bmp file> [.txt file]\n");
+        printf("Usage for encoding: ./a.out -e <src.bmp> <secret.txt> [output.bmp]\n");
+        printf("Usage for decoding: ./a.out -d <stego.bmp> [output.txt]\n");
         return 1;
     }
 
@@ -31,15 +44,24 @@ int main(int argc, char *argv[])
 
     if (res == e_encode)
     {
+        // Specific Check for Encoding: Needs src.bmp and secret.txt
+        if (argc < 4)
+        {
+            printf("Error: Missing arguments for encoding\n");
+            printf("Usage: ./a.out -e <src.bmp> <secret.txt> [output.bmp]\n");
+            return 1;
+        }
+
         printf("Selected Encoding\n");
         EncodeInfo encInfo;
-        // Check if read_and_validate returns success
+        
+        // 1. Validate Arguments
         if (read_and_validate_encode_args(argv, &encInfo) == e_success)
         {
             printf("Read and Validate Args: Success\n");
-            printf("Enoding Started--\n");
+            printf("Encoding Started--\n");
             
-            // Perform the actual encoding
+            // 2. Perform Encoding
             if (do_encoding(&encInfo) == e_success)
             {
                 printf("Encoding Done Successfully\n");
@@ -47,17 +69,43 @@ int main(int argc, char *argv[])
             else
             {
                 printf("Encoding Failed\n");
+                return 1; 
             }
         }
         else
         {
             printf("Error: Read and Validate Args Failed\n");
+            return 1;
         }
     }
     else if (res == e_decode)
     {
+        // Decoding Logic
         printf("Selected Decoding\n");
-        // Decode logic would go here
+        DecodeInfo decInfo;
+        
+        // 1. Validate Arguments
+        if(read_and_validate_decode_args(argv,&decInfo) == e_success)
+        {
+            printf("Read and Validate args: Success\n");
+            printf("Decoding Started--\n");
+            
+            // 2. Perform Decoding
+            if(do_decoding(&decInfo) == e_success)
+            {
+                printf("Decoding Done Successfully\n");
+            }
+            else
+            {
+                printf("Decoding Failed\n");
+                return 1;
+            }
+        }
+        else
+        {
+            printf("Error: Read and Validate Args Failed\n");
+            return 1;
+        }
     }
     else
     {
